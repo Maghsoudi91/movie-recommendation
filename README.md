@@ -2,116 +2,149 @@
 
 # 🎬 Movie Recommendation (Roshana)
 
-**A bilingual (English / Persian) adaptive movie recommendation engine and cinematic discovery web app.**
+**An adaptive, hybrid movie recommendation engine and cinematic discovery web app.**
 
-[English](#-overview) · [فارسی](#-معرفی-فارسی) · [Architecture](#-architecture) · [Screenshots](#-screenshots) · [Quick Start](#-quick-start)
+[📖 English Documentation](README.md) · [🇮🇷 مستندات کامل فارسی](README.fa.md)
+
+[![License: MIT](https://img.shields.io/badge/License-MIT-24ebd4.svg)](LICENSE)
+[![Tests](https://img.shields.io/badge/Tests-7%2F7%20passing-24ebd4.svg)](tests/engine.test.mjs)
+[![Languages](https://img.shields.io/badge/UI-English%20%7C%20Persian-blue.svg)](README.fa.md)
 
 </div>
 
 ---
 
-## 🌟 Overview
+## 🌟 Why This Project Exists
 
-**Movie Recommendation** moves beyond simple genre matching and popularity rankings. It models *why* viewers enjoy a movie across narrative structure, character archetypes, emotional drivers, pacing, atmosphere, and hard constraints — while keeping **preference strength** separate from **confidence**, and never assuming that an unwatched movie is disliked.
+Most movie recommendation apps reduce a viewer to a couple of genres and sort by IMDb score. Two people can both pick **Crime**, yet love completely different films:
 
-### Key Highlights
-- **10-Step Adaptive Taste Discovery (`engine/questionnaire.js`)**: Progressive onboarding with dynamic follow-up options, multi-select eras/runtimes, Persian & English input parsing, and live progress indicators.
-- **Multidimensional Taste Model (`engine/profile.js`)**: Separate `preference` (`-1` to `+1`) and `confidence` (`0` to `1`) per feature, with **independent Taste Clusters** instead of flattening diverse tastes into one average vector.
-- **Movie DNA Extractor (`engine/dna.js`)**: Derives narrative themes, character archetypes, atmosphere, pacing, and complexity from movie metadata.
-- **Continuous Feedback Learning (`engine/feedback.js`)**: Supports `loved`, `liked`, `neutral`, `disliked`, `hated`, `watchlist`, and `watched`. Negative feedback with a specific reason (e.g. `slow_pacing`) targets **only** that dimension rather than penalizing the entire genre.
-- **Hybrid Recommendation Engine (`engine/engine.js`)**: Hard filtering → normalized multi-dimensional scoring → negative preference penalties → diversity re-ranking → explainable reasons & potential mismatch warnings.
-- **Persian Answer Parser (`engine/parser.js`)**: Handles Persian/Arabic digits (`۷٫۸`), grouped answers (`الف۳، ب۲، ج۷، د۴`), and free-text watched lists.
-- **Tonight Mode ("What should I watch tonight?")**: Fast 3-pick chooser driven by temporary session mood without corrupting the permanent profile.
-- **Bilingual UI (EN / FA, RTL / LTR)** with instant catalog search, decimal personal ratings (`0.0`–`10.0`), director/cast filtering, and JSON backup/restore.
+- **Viewer A** enjoys dark atmosphere, obsessive detectives, serial-killer mysteries, and psychological twists.
+- **Viewer B** enjoys charismatic outlaws, high-energy pacing, sharp dialogue, and dark humor.
+
+**Movie Recommendation** discovers *why* a viewer enjoys a movie across narrative structure, character psychology, emotional tone, atmosphere, pacing, and hard practical constraints — while keeping **preference strength** separate from **confidence**, and never assuming that an unwatched movie is disliked.
 
 ---
 
-## 📸 Screenshots
+## ✨ Key Features (Plain Language)
 
-| Desktop Home | Mobile Home | Mobile Explore |
+- **10-Step Adaptive Taste Discovery**: A progressive quiz (`3 / 10 ▰▰▰▱▱▱▱▱▱▱`) where each step adapts to previous answers. You can multi-select, skip, go back, or enter free text.
+- **Tonight Mode ("What should I watch tonight?")**: Need a movie in under 60 seconds? Pick your temporary mood, available time, and viewing context to get 3 curated picks without changing your permanent taste profile.
+- **Like / Dislike With Reasons**: Tell the app *why* you disliked a movie (e.g., *slow pacing*). Only that trait is penalized — your love for the rest of the genre stays intact.
+- **Decimal Personal Ratings (`0.0` – `10.0`)**: Give exact scores like `7.8` with a synced slider and input box. Personal ratings never overwrite public IMDb scores.
+- **Instant Bilingual Search**: Search by title, director, or actor in both English and Persian (including Persian/Arabic digit support and smart name aliases).
+- **Hard Filters That Actually Respect You**: Year, runtime union ranges (e.g., *short under 95 min* **or** *long over 150 min* excludes 120-min films), minimum IMDb score, and avoided genres.
+- **Taste Analytics**: Visual breakdown of your explicit favorite genres, watched count, watchlist, and average rating.
+- **Backup & Restore**: Export or import your entire profile as JSON. Everything runs locally in your browser with zero forced sign-up.
+
+---
+
+## 📸 Visual Tour
+
+| Desktop Home & Personalized Hero | Mobile Home | Mobile Explore & Filters |
 | :---: | :---: | :---: |
 | ![Desktop Home](docs/screenshots/home-desktop.jpg) | ![Mobile Home](docs/screenshots/home-mobile.png) | ![Mobile Explore](docs/screenshots/discover-mobile.png) |
 
 ---
 
-## 🏗 Architecture
+## 🏗 System Architecture
 
 ```mermaid
 flowchart LR
-    U[User Input & Feedback] --> Q[Adaptive Questionnaire]
-    Q --> P[Persian/English Parser]
+    U[User Input & Explicit Feedback] --> Q[Adaptive 10-Step Questionnaire]
+    Q --> P[Multilingual Parser EN / FA]
     P --> TP[Multidimensional Taste Profile]
-    DB[(Catalog Database / Compressed Packs)] --> DNA[Movie DNA Extractor]
-    LLM[Optional LLM Adapter] -.-> DNA
+    DB[(Catalog DB / Compressed Packs)] --> DNA[Movie DNA Extractor]
+    LLM[Optional Server-Side LLM Adapter] -.-> DNA
     TP --> REC[Hybrid Recommendation Engine]
     DNA --> REC
-    M[Session Mood Context] --> REC
-    REC --> D[Diversity Re-Ranker]
-    D --> EX[Explainable Picks & Warnings]
+    M[Temporary Session Mood] --> REC
+    REC --> DIV[Diversity Re-Ranker]
+    DIV --> EX[Explainable Picks & Warnings]
 ```
 
 ### Custom Pipeline Layers (Database & Optional LLM)
-- **Catalog / Database Layer**: The engine operates on any structured catalog source (local compressed `packs/*.gz` chunks for static hosting, SQLite/D1, or PostgreSQL). Movie archives and posters are excluded from this repository to respect third-party licensing and keep the repo lightweight.
-- **Optional LLM Layer**: The core scoring, filtering, diversity ranking, and persistence are deterministic and work 100% locally with zero external API keys. An optional server-side LLM adapter can be plugged in for deeper free-text Persian parsing, spoiler-free synopsis generation, and semantic embeddings — always returning validated JSON with graceful fallback to the local engine.
+1. **Catalog / Database Layer**
+   The recommendation engine is storage-agnostic and works over any structured movie source: compressed static `packs/*.gz` chunks (for fast static hosting), SQLite / Cloudflare D1, or PostgreSQL. Large movie archives and poster assets are intentionally excluded from this repository to keep it lightweight and respect third-party data licensing.
+2. **Optional LLM Layer**
+   All core ranking, filtering, feedback updates, and persistence are deterministic and run 100% locally with **zero external API keys**. When connected to a server-side LLM adapter, the pipeline can additionally parse complex free-text Persian prompts, extract deeper semantic themes, and generate spoiler-free synopses — always validated against a strict JSON schema with automatic fallback to the local engine.
 
-### Core Modules
-| File | Responsibility |
+---
+
+## 🧠 How the Recommendation Engine Works
+
+### 1. Multidimensional Taste Profile (`engine/profile.js`)
+Every feature is stored independently with both **strength** and **certainty**:
+
+```json
+{
+  "preference": 0.75,
+  "confidence": 0.65,
+  "evidenceCount": 3,
+  "source": "explicit",
+  "evidence": ["step2", "tt0114369"],
+  "contradictions": []
+}
+```
+
+- `preference` ranges from `-1.0` (strong dislike) to `+1.0` (strong love).
+- `confidence` ranges from `0.0` (unknown) to `1.0` (well-evidenced).
+- **Multiple Taste Clusters** keep distinct interests separate (e.g., *dark psychological mystery* alongside *stylish dark-comedy crime*) rather than averaging them into one generic taste.
+
+### 2. Normalized Match Scoring (`engine/engine.js`)
+Default configurable weights in `engine/config.js`:
+
+| Dimension | Default Weight |
+| --- | :---: |
+| Narrative & Story DNA | `22%` |
+| Semantic Similarity | `18%` |
+| Character Archetypes | `13%` |
+| Emotional Experience | `12%` |
+| Genre & Subgenre | `10%` |
+| Pacing & Complexity | `8%` |
+| Atmosphere & Style | `7%` |
+| Quality & Audience Signals | `5%` |
+| Session Context / Mood | `5%` |
+
+Unknown dimensions are **redistributed** across known dimensions rather than treated as dislikes. Hard constraints (watched movies, avoided genres, year, runtime union ranges) are enforced **before** scoring.
+
+### 3. Diversity Re-Ranking & Continuous Feedback
+- Prevents repetitive lists by capping consecutive picks from the same director or primary genre.
+- Feedback weights (`loved +1.0`, `liked +0.65`, `neutral 0.0`, `watched 0.0`, `watchlist +0.2`, `not_interested -0.3`, `disliked -0.65`, `hated -1.0`) update the profile incrementally.
+- Marking a movie as disliked with `wrong_mood` never alters the permanent profile.
+
+---
+
+## 🗂 Module Structure
+
+| Path | Description |
 | --- | --- |
-| `engine/config.js` | Configurable scoring weights, feedback signals, and diversity ratios |
-| `engine/parser.js` | Persian/Arabic digit normalization, grouped answer parser, watched-title extraction |
-| `engine/dna.js` | Metadata-to-DNA feature extractor (stories, characters, emotions, pacing) |
-| `engine/profile.js` | Multidimensional taste profile, confidence tracking, and taste clusters |
+| `engine/config.js` | Configurable scoring weights, feedback signals, diversity limits, constraint maps |
+| `engine/parser.js` | Persian/Arabic digit normalization, grouped answers (`الف۳، ب۲، ج۷، د۴`), watched-list extraction |
+| `engine/dna.js` | Metadata-to-DNA feature extractor (stories, characters, emotions, atmospheres, pacing, complexity) |
+| `engine/profile.js` | Multidimensional taste profile, confidence tracking, taste clusters, Persian profile summary |
 | `engine/feedback.js` | Reason-targeted continuous feedback learning |
-| `engine/questionnaire.js` | 10-step adaptive discovery engine and constraint merging |
-| `engine/engine.js` | Hard filtering, normalized scoring, diversity re-ranking, Tonight Mode |
+| `engine/questionnaire.js` | 10-step adaptive discovery engine and runtime/year constraint merging |
+| `engine/engine.js` | Hard filtering, normalized scoring, diversity re-ranking, explainable reasons, Tonight Mode |
+| `tests/engine.test.mjs` | Automated Node.js acceptance tests |
 
 ---
 
 ## 🚀 Quick Start
 
-### 1. Run Acceptance Tests
-Requires Node.js 20+:
+### Run the Acceptance Tests (Node.js 20+)
 ```bash
 node --test tests/engine.test.mjs
 ```
 
-### 2. Serve the Web App Locally
+### Run the Web App Locally
 ```bash
 python -m http.server 8000 --bind 127.0.0.1
 ```
-Then open `http://127.0.0.1:8000/` in your browser. Place your licensed/generated movie catalog chunks in `packs/0.gz` … `packs/N.gz` (and optional local poster thumbnails in `posters/<imdb_id>.jpg`).
+Open `http://127.0.0.1:8000/` in your browser. Place your catalog chunks in `packs/0.gz` … `packs/N.gz` (and optional posters in `posters/<imdb_id>.jpg`).
 
 ---
 
-## 👤 Author
+## 👤 Author & License
 
-**Maghsoudi91** — [GitHub](https://github.com/Maghsoudi91)
-
+**Maghsoudi91** — [GitHub Profile](https://github.com/Maghsoudi91)  
 Licensed under the [MIT License](LICENSE).
-
----
-
-<div dir="rtl">
-
-## 🇮🇷 معرفی فارسی
-
-**مووی ریکامندیشن (روشنا)** یک موتور پیشنهاد فیلم دوزبانه (انگلیسی / فارسی) و اپلیکیشن وب کشف فیلم است که به‌جای تکیه صرف بر ژانر یا امتیاز IMDb، تلاش می‌کند **علت علاقه کاربر به فیلم** را کشف کند.
-
-### ویژگی‌های اصلی
-- **کشف سلیقه ۱۰ مرحله‌ای تطبیقی (`engine/questionnaire.js`):** پرسش‌های مرحله‌ای و هوشمند با نوار پیشرفت (`۳ از ۱۰ ▰▰▰▱▱▱▱▱▱▱`)، چندانتخابی بودن بازه سال و مدت، و امکان بازگشت و اصلاح.
-- **مدل چندبعدی سلیقه (`engine/profile.js`):** تفکیک کامل **شدت علاقه (`-1` تا `+1`)** از **میزان اطمینان (`0` تا `1`)** و پشتیبانی از چندین **خوشه سلیقه مستقل** (بدون میانگین‌گیری ساده).
-- **استخراج DNA فیلم (`engine/dna.js`):** تحلیل ساختار داستان، تیپ شخصیت‌ها، تجربه احساسی، فضا، ریتم و پیچیدگی.
-- **یادگیری پیوسته از بازخورد (`engine/feedback.js`):** پشتیبانی از وضعیت‌های مختلف (`عاشقشم`، `دوست داشتم`، `معمولی`، `نپسندیدم`، `متنفر بودم`، `دیده‌ام` و `برای بعد`). اگر فیلمی به‌خاطر «ریتم کند» رد شود، فقط همان ویژگی جریمه می‌شود و کل ژانر آسیب نمی‌بیند.
-- **پارسر پاسخ فارسی (`engine/parser.js`):** پشتیبانی از اعداد فارسی/عربی (`۷٫۸`)، پاسخ‌های گروهی مثل `الف۳، ب۲، ج۷، د۴` و استخراج لیست فیلم‌های دیده‌شده بدون فرض مثبت بودن.
-- **حالت «امشب چی ببینم؟»:** ارائه ۳ پیشنهاد سریع بر اساس حال‌وهوای موقت جلسه، بدون خراب کردن پروفایل دائمی کاربر.
-
-### لایه‌های سفارشی (دیتابیس و LLM اختیاری)
-- **لایه دیتابیس:** موتور با هر منبع داده ساختاریافته (بسته‌های فشرده `packs/*.gz`، دیتابیس‌های SQL مثل D1/SQLite یا PostgreSQL) کار می‌کند. فایل‌های حجیم آرشیو و پوسترها برای رعایت مجوز منابع و سبک ماندن مخزن در گیت قرار داده نشده‌اند.
-- **لایه LLM (اختیاری):** هسته امتیازدهی، فیلترها و یادگیری کاملاً محلی و بدون نیاز به API Key کار می‌کند؛ اما می‌توان یک آداپتور LLM سمت سرور را برای تحلیل عمیق‌تر متن آزاد فارسی، خلاصه‌های بدون اسپویل و Embedding معنایی به آن متصل کرد.
-
-### اجرای تست‌های خودکار
-```bash
-node --test tests/engine.test.mjs
-```
-
-</div>
