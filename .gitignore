@@ -1,0 +1,9 @@
+node_modules/
+packs/
+posters/
+*.zip
+*.gz
+.DS_Store
+Thumbs.db
+.env
+.env.*
