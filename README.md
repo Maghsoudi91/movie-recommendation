@@ -40,9 +40,28 @@ Most movie recommendation apps reduce a viewer to a couple of genres and sort by
 
 ## 📸 Visual Tour
 
+> *Note: Currently showing the Persian (RTL) interface. Switch to English live via the `EN` toggle in the header.*
+
 | Desktop Home & Personalized Hero | Mobile Home | Mobile Explore & Filters |
 | :---: | :---: | :---: |
 | ![Desktop Home](docs/screenshots/home-desktop.jpg) | ![Mobile Home](docs/screenshots/home-mobile.png) | ![Mobile Explore](docs/screenshots/discover-mobile.png) |
+
+---
+
+## 🧭 10-Step Adaptive Taste Discovery Pipeline
+
+| Step | Stage | What It Captures |
+| :---: | --- | --- |
+| **1** | **Genre Discovery** | Preferred, secondary, and explicitly avoided genres (unselected ≠ disliked) |
+| **2** | **Story DNA** | Adaptive subgenres & tropes generated from Step 1 (e.g. *heist*, *whodunit*, *mind games*, *dark humor*) |
+| **3** | **Emotional Experience** | Desired feeling while watching (suspense, intellectual engagement, adrenaline, catharsis, realism) |
+| **4** | **Cinematic Preferences** | Pacing, story complexity, atmosphere, ending style, and tolerance levels |
+| **5** | **Character DNA** | Preferred archetypes (*genius strategist*, *charismatic outlaw*, *ordinary with hidden past*, *obsessive detective*) |
+| **6** | **Reference Movie Calibration** | 12–20 personalized movies with 8 statuses (`loved` … `hated`, `watched`, `unwatched`, `watchlist`) |
+| **7** | **Practical Constraints** | Minimum IMDb rating, release year, country, and **multi-select runtime union ranges** |
+| **8** | **Adaptive Validation** | High-information-gain A/B comparisons to resolve ambiguous preferences |
+| **9** | **Taste Profile Generation** | Dual output: structured machine profile + readable Persian/English summary with user correction |
+| **10** | **Personalized Activation** | Persistent evolving feed, diversity re-ranking, and continuous feedback loop |
 
 ---
 
